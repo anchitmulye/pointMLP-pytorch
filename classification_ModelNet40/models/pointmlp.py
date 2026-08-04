@@ -6,7 +6,7 @@ import torch.nn.functional as F
 # from einops import rearrange, repeat
 
 
-from pointnet2_ops import pointnet2_utils
+# from pointnet2_ops import pointnet2_utils
 
 
 def get_activation(activation):
@@ -158,7 +158,8 @@ class LocalGrouper(nn.Module):
 
         # fps_idx = torch.multinomial(torch.linspace(0, N - 1, steps=N).repeat(B, 1).to(xyz.device), num_samples=self.groups, replacement=False).long()
         # fps_idx = farthest_point_sample(xyz, self.groups).long()
-        fps_idx = pointnet2_utils.furthest_point_sample(xyz, self.groups).long()  # [B, npoint]
+        fps_idx = farthest_point_sample(xyz, self.groups).long()
+        # fps_idx = pointnet2_utils.furthest_point_sample(xyz, self.groups).long()  # [B, npoint]
         new_xyz = index_points(xyz, fps_idx)  # [B, npoint, 3]
         new_points = index_points(points, fps_idx)  # [B, npoint, d]
 
@@ -253,7 +254,8 @@ class PreExtraction(nn.Module):
         x = self.transfer(x)
         batch_size, _, _ = x.size()
         x = self.operation(x)  # [b, d, k]
-        x = F.adaptive_max_pool1d(x, 1).view(batch_size, -1)
+        # x = F.adaptive_max_pool1d(x, 1).view(batch_size, -1)
+        x = x.max(dim=-1, keepdim=True)[0].view(batch_size, -1)
         x = x.reshape(b, n, -1).permute(0, 2, 1)
         return x
 
@@ -339,7 +341,8 @@ class Model(nn.Module):
             x = self.pre_blocks_list[i](x)  # [b,d,g]
             x = self.pos_blocks_list[i](x)  # [b,d,g]
 
-        x = F.adaptive_max_pool1d(x, 1).squeeze(dim=-1)
+        # x = F.adaptive_max_pool1d(x, 1).squeeze(dim=-1)
+        x = x.max(dim=-1)[0]
         x = self.classifier(x)
         return x
 

@@ -45,13 +45,13 @@ def main():
         args.seed = np.random.randint(1, 10000)
     os.environ["HDF5_USE_FILE_LOCKING"] = "FALSE"
 
-    assert torch.cuda.is_available(), "Please ensure codes are executed in cuda."
-    device = 'cuda'
+    # assert torch.cuda.is_available(), "Please ensure codes are executed in cuda."
+    device = 'cpu'
     if args.seed is not None:
         torch.manual_seed(args.seed)
         np.random.seed(args.seed)
-        torch.cuda.manual_seed_all(args.seed)
-        torch.cuda.manual_seed(args.seed)
+        # torch.cuda.manual_seed_all(args.seed)
+        # torch.cuda.manual_seed(args.seed)
         torch.set_printoptions(10)
         torch.backends.cudnn.benchmark = False
         torch.backends.cudnn.deterministic = True
