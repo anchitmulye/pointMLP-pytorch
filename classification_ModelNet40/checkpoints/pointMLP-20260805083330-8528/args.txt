@@ -1,0 +1,11 @@
+checkpoint:	 checkpoints/pointMLP-20260805083330-8528
+msg:	 None
+batch_size:	 16
+model:	 pointMLP
+epoch:	 100
+num_points:	 1024
+learning_rate:	 0.1
+min_lr:	 0.005
+weight_decay:	 0.0002
+seed:	 8528
+workers:	 8
