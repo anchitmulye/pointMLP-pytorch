@@ -121,6 +121,16 @@ def export(args: argparse.Namespace) -> Path:
     print(f"  Input  : {list(dummy.shape)}  (B x 3 x N)")
     print(f"  Output : {args.output_path or out_path}")
 
+    # Patch FPS with a static-index stub for export.
+    # FPS uses torch.randint(0, N) where N is dynamic — TorchScript exporter
+    # cannot handle dynamic 'high'; replace with arange slice for the trace only.
+    import models.pointmlp as _pm
+    _orig_fps = _pm.farthest_point_sample
+    def _static_fps(xyz, npoint):
+        B = xyz.shape[0]
+        return torch.arange(npoint, device=xyz.device).unsqueeze(0).expand(B, -1)
+    _pm.farthest_point_sample = _static_fps
+
     with torch.no_grad():
         torch.onnx.export(
             model,
@@ -137,6 +147,8 @@ def export(args: argparse.Namespace) -> Path:
                 "logits":      {0: "batch_size"},
             },
         )
+
+    _pm.farthest_point_sample = _orig_fps   # restore original FPS
 
     print(f"Exported: {out_path}")
 
@@ -196,3 +208,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+ 
