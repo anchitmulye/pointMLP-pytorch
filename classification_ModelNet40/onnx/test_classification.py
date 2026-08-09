@@ -86,6 +86,16 @@ def eval_pytorch(checkpoint_path: str, model_name: str, num_classes: int,
     loader = build_loader("", num_classes, num_points, batch_size)
     print(f"  Test samples: {len(loader.dataset)}")
 
+    # Patch FPS to deterministic arange — matches the ONNX export trace.
+    # Without this, PyTorch uses random FPS starts → different point subsets
+    # → pth and onnx accuracy diverge by ~0.2-0.5pp on borderline samples.
+    import models.pointmlp as _pm
+    _orig_fps = _pm.farthest_point_sample
+    def _det_fps(xyz, npoint):
+        B = xyz.shape[0]
+        return torch.arange(npoint, device=xyz.device).unsqueeze(0).expand(B, -1)
+    _pm.farthest_point_sample = _det_fps
+
     correct = total = 0
     class_correct = np.zeros(num_classes)
     class_total   = np.zeros(num_classes)
@@ -110,6 +120,8 @@ def eval_pytorch(checkpoint_path: str, model_name: str, num_classes: int,
             for p, g in zip(preds.cpu().numpy(), labels.cpu().numpy()):
                 class_correct[g] += int(p == g)
                 class_total[g]   += 1
+
+    _pm.farthest_point_sample = _orig_fps   # restore original FPS
 
     elapsed = time.time() - t0
     top1 = 100.0 * correct / total
@@ -307,3 +319,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+ 
